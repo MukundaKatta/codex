@@ -686,6 +686,43 @@ pub struct SandboxWorkspaceWrite {
     pub exclude_slash_tmp: bool,
 }
 
+/// User-facing sandbox controls that compose with `sandbox_mode` and the
+/// permission profiles. The fields here are intentionally simple: a list of
+/// gitignore-style globs that the agent is forbidden to read, and a flag for
+/// turning the bundled credential-file defaults on or off. Patterns expand into
+/// `FileSystemAccessMode::None` entries on the active filesystem sandbox
+/// policy, so they apply consistently to direct tool reads, list_dir, and
+/// shell-based reads enforced by the platform sandbox.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default, JsonSchema)]
+#[schemars(deny_unknown_fields)]
+pub struct SandboxToml {
+    /// Gitignore-style glob patterns the agent must not read. Patterns may use
+    /// `*`, `**`, `?`, character classes, and a leading `!` to negate a default
+    /// exclude. Relative patterns are anchored to the session cwd; absolute
+    /// patterns (e.g. `/etc/shadow`) match anywhere on disk.
+    #[serde(default)]
+    pub exclude_paths: Vec<String>,
+
+    /// When `true` (the default), Codex includes a built-in set of common
+    /// credential-file globs (e.g. `.env`, `*.pem`, `id_rsa`,
+    /// `.aws/credentials`). Set to `false` to opt out and rely solely on
+    /// `exclude_paths`.
+    #[serde(default = "default_use_default_excludes")]
+    pub use_default_excludes: bool,
+}
+
+fn default_use_default_excludes() -> bool {
+    true
+}
+
+impl SandboxToml {
+    /// Returns true when neither field has any effect on policy compilation —
+    /// callers can short-circuit when the value is empty.
+    pub fn is_noop(&self) -> bool {
+        self.exclude_paths.is_empty() && !self.use_default_excludes
+    }
+}
+
 impl From<SandboxWorkspaceWrite> for codex_app_server_protocol::SandboxSettings {
     fn from(sandbox_workspace_write: SandboxWorkspaceWrite) -> Self {
         Self {

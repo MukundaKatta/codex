@@ -88,6 +88,38 @@ same bundle. If the file is empty, unreadable, or malformed, the affected Codex
 HTTP or secure websocket connection reports a user-facing error that points
 back to these environment variables.
 
+## Excluding sensitive files (`[sandbox]`)
+
+Codex composes the active sandbox policy from `sandbox_mode`, the named
+`[permissions]` profiles, and a top-level `[sandbox]` block aimed specifically
+at "files the agent must never read or send to the model". Patterns added here
+apply on top of whichever sandbox mode you have selected.
+
+```toml
+[sandbox]
+# Gitignore-flavored globs. Bare names match at any depth; patterns containing
+# `/` or `**` are anchored relative to the session cwd. A leading `!` removes a
+# matching default exclude.
+exclude_paths = [
+  "secrets/**",
+  "config/private/*.json",
+  "!.env.example",
+]
+
+# Set to false to opt out of the bundled credential-file defaults (`.env`,
+# `.env.*`, `*.pem`, `*.key`, `id_rsa`, `id_ed25519`, `.aws/credentials`,
+# `.npmrc`, `.netrc`, etc.). Default: true.
+use_default_excludes = true
+```
+
+Excluded paths are enforced through the same `FileSystemAccessMode::None`
+machinery that powers the `[permissions]` profiles, so they apply to direct
+read tools (`list_dir`, `view_image`), to globbed search results, and to shell
+commands run under the platform sandbox (Seatbelt on macOS, Landlock on Linux,
+Windows Sandbox on Windows). When the agent attempts to read a denied path it
+receives a clear diagnostic referencing the configured exclusion rather than a
+generic "permission denied".
+
 ## Notices
 
 Codex stores "do not show again" flags for some UI prompts under the `[notice]` table.

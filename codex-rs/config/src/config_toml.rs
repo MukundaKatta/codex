@@ -20,6 +20,7 @@ use crate::types::Notice;
 use crate::types::OAuthCredentialsStoreMode;
 use crate::types::OtelConfigToml;
 use crate::types::PluginConfig;
+use crate::types::SandboxToml;
 use crate::types::SandboxWorkspaceWrite;
 use crate::types::ShellEnvironmentPolicyToml;
 use crate::types::SkillsConfig;
@@ -112,6 +113,13 @@ pub struct ConfigToml {
 
     /// Sandbox configuration to apply if `sandbox` is `WorkspaceWrite`.
     pub sandbox_workspace_write: Option<SandboxWorkspaceWrite>,
+
+    /// Top-level sandbox controls (see `SandboxToml`). The `[sandbox]` block
+    /// composes with both the legacy `sandbox_mode` setting and the named
+    /// `[permissions]` profiles — `exclude_paths` always wins because it is
+    /// applied as a `FileSystemAccessMode::None` entry on the resolved
+    /// filesystem sandbox policy.
+    pub sandbox: Option<SandboxToml>,
 
     /// Default named permissions profile to apply from the `[permissions]`
     /// table.

@@ -30,6 +30,7 @@ pub mod connectors;
 pub mod context;
 mod context_manager;
 mod environment_selection;
+pub mod exclude;
 pub mod exec;
 pub mod exec_env;
 mod exec_policy;

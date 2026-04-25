@@ -2301,6 +2301,16 @@ impl Config {
                 filesystem_requirements,
             );
         }
+        // Apply the user-facing `[sandbox]` block after managed constraints so
+        // a workspace owner cannot accidentally widen access by removing a
+        // managed deny rule, but before the helper-readable-roots step so
+        // helper paths added by Codex itself stay outside any
+        // `exclude_paths` glob the user wrote. See issue #2847.
+        crate::exclude::apply_exclude_paths(
+            &mut effective_file_system_sandbox_policy,
+            cfg.sandbox.as_ref(),
+            resolved_cwd.as_path(),
+        );
         let effective_file_system_sandbox_policy = effective_file_system_sandbox_policy
             .with_additional_readable_roots(resolved_cwd.as_path(), &helper_readable_roots);
         let effective_network_sandbox_policy =
