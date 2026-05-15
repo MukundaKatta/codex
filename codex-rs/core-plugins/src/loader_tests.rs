@@ -4,6 +4,7 @@ use codex_config::ConfigLayerEntry;
 use codex_config::ConfigLayerSource;
 use codex_config::ConfigRequirements;
 use codex_config::ConfigRequirementsToml;
+use codex_config::types::McpServerTransportConfig;
 use codex_plugin::PluginId;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
@@ -138,6 +139,80 @@ fn plugin_mcp_file_supports_top_level_server_map_format() {
                 "url": "https://mcp.linear.app/mcp"
             }),
         )])
+    );
+}
+
+#[test]
+fn plugin_stdio_mcp_defaults_cwd_to_plugin_root() {
+    let (_tmp, plugin_root) = plugin_root();
+
+    let discovery = normalize_plugin_mcp_servers(
+        plugin_root.as_path(),
+        HashMap::from([(
+            "sample".to_string(),
+            serde_json::json!({
+                "command": "uv",
+                "args": [
+                    "run",
+                    "--directory",
+                    "./bundled-mcp-server",
+                    "server.py"
+                ]
+            }),
+        )]),
+        "test",
+    );
+    let config = discovery
+        .mcp_servers
+        .get("sample")
+        .expect("sample MCP server");
+
+    assert_eq!(
+        config.transport,
+        McpServerTransportConfig::Stdio {
+            command: "uv".to_string(),
+            args: vec![
+                "run".to_string(),
+                "--directory".to_string(),
+                "./bundled-mcp-server".to_string(),
+                "server.py".to_string(),
+            ],
+            env: None,
+            env_vars: Vec::new(),
+            cwd: Some(plugin_root.as_path().to_path_buf()),
+        }
+    );
+}
+
+#[test]
+fn plugin_stdio_mcp_resolves_relative_cwd_from_plugin_root() {
+    let (_tmp, plugin_root) = plugin_root();
+
+    let discovery = normalize_plugin_mcp_servers(
+        plugin_root.as_path(),
+        HashMap::from([(
+            "sample".to_string(),
+            serde_json::json!({
+                "command": "server.py",
+                "cwd": "./bundled-mcp-server"
+            }),
+        )]),
+        "test",
+    );
+    let config = discovery
+        .mcp_servers
+        .get("sample")
+        .expect("sample MCP server");
+
+    assert_eq!(
+        config.transport,
+        McpServerTransportConfig::Stdio {
+            command: "server.py".to_string(),
+            args: Vec::new(),
+            env: None,
+            env_vars: Vec::new(),
+            cwd: Some(plugin_root.as_path().join("bundled-mcp-server")),
+        }
     );
 }
 

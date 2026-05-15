@@ -1070,13 +1070,21 @@ fn normalize_plugin_mcp_server_value(
         }
     }
 
-    if let Some(JsonValue::String(cwd)) = object.get("cwd")
-        && !Path::new(cwd).is_absolute()
-    {
-        object.insert(
-            "cwd".to_string(),
-            JsonValue::String(plugin_root.join(cwd).display().to_string()),
-        );
+    let is_stdio = object.contains_key("command");
+    match object.get("cwd") {
+        Some(JsonValue::String(cwd)) if !Path::new(cwd).is_absolute() => {
+            object.insert(
+                "cwd".to_string(),
+                JsonValue::String(plugin_root.join(cwd).display().to_string()),
+            );
+        }
+        None if is_stdio => {
+            object.insert(
+                "cwd".to_string(),
+                JsonValue::String(plugin_root.display().to_string()),
+            );
+        }
+        _ => {}
     }
 
     object
