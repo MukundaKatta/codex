@@ -14,6 +14,7 @@ const schema = z.object({
 });
 
 const turn = await thread.run("Summarize repository status", {
+  // "openAi" is the target name exported by zod-to-json-schema.
   outputSchema: zodToJsonSchema(schema, { target: "openAi" }),
 });
 console.log(turn.finalResponse);
